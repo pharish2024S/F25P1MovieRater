@@ -1,0 +1,1825 @@
+Prompt: how can I implement a sparse matrix using a doubly linked list in java
+Answer: 
+class SparseMatrix {
+    // Node definition
+    private static class Node {
+        int row, col, value;
+        Node right, down; // right = next in row, down = next in column
+
+        Node(int row, int col, int value) {
+            this.row = row;
+            this.col = col;
+            this.value = value;
+            this.right = null;
+            this.down = null;
+        }
+    }
+
+    private int rows, cols;
+    private Node[] rowHeads;  // array of row head pointers
+    private Node[] colHeads;  // array of column head pointers
+
+    public SparseMatrix(int rows, int cols) {
+        this.rows = rows;
+        this.cols = cols;
+        rowHeads = new Node[rows];
+        colHeads = new Node[cols];
+    }
+
+    // Insert or update a value
+    public void insert(int row, int col, int value) {
+        if (value == 0) return; // skip storing zeros
+
+        Node newNode = new Node(row, col, value);
+
+        // Insert into row list
+        if (rowHeads[row] == null || rowHeads[row].col > col) {
+            newNode.right = rowHeads[row];
+            rowHeads[row] = newNode;
+        } else {
+            Node curr = rowHeads[row];
+            while (curr.right != null && curr.right.col < col) {
+                curr = curr.right;
+            }
+            newNode.right = curr.right;
+            curr.right = newNode;
+        }
+
+        // Insert into column list
+        if (colHeads[col] == null || colHeads[col].row > row) {
+            newNode.down = colHeads[col];
+            colHeads[col] = newNode;
+        } else {
+            Node curr = colHeads[col];
+            while (curr.down != null && curr.down.row < row) {
+                curr = curr.down;
+            }
+            newNode.down = curr.down;
+            curr.down = newNode;
+        }
+    }
+
+    // Get a value at (row, col)
+    public int get(int row, int col) {
+        Node curr = rowHeads[row];
+        while (curr != null && curr.col <= col) {
+            if (curr.col == col) return curr.value;
+            curr = curr.right;
+        }
+        return 0;
+    }
+
+    // Display matrix
+    public void display() {
+        for (int i = 0; i < rows; i++) {
+            Node curr = rowHeads[i];
+            for (int j = 0; j < cols; j++) {
+                if (curr != null && curr.col == j) {
+                    System.out.print(curr.value + " ");
+                    curr = curr.right;
+                } else {
+                    System.out.print("0 ");
+                }
+            }
+            System.out.println();
+        }
+    }
+}
+
+Prompt: how can I make this dynamic?
+
+import java.util.HashMap;
+import java.util.Map;
+
+class SparseMatrix {
+    private static class Node {
+        int row, col, value;
+        Node right, down;
+
+        Node(int row, int col, int value) {
+            this.row = row;
+            this.col = col;
+            this.value = value;
+        }
+    }
+
+    private Map<Integer, Node> rowHeads; // dynamic row head pointers
+    private Map<Integer, Node> colHeads; // dynamic col head pointers
+    private int maxRow, maxCol;
+
+    public SparseMatrix() {
+        rowHeads = new HashMap<>();
+        colHeads = new HashMap<>();
+        maxRow = -1;
+        maxCol = -1;
+    }
+
+    // Insert or update
+    public void insert(int row, int col, int value) {
+        if (value == 0) return;
+
+        Node newNode = new Node(row, col, value);
+
+        // update dimensions
+        maxRow = Math.max(maxRow, row);
+        maxCol = Math.max(maxCol, col);
+
+        // insert into row
+        Node rowHead = rowHeads.get(row);
+        if (rowHead == null || rowHead.col > col) {
+            newNode.right = rowHead;
+            rowHeads.put(row, newNode);
+        } else {
+            Node curr = rowHead;
+            while (curr.right != null && curr.right.col < col) {
+                curr = curr.right;
+            }
+            newNode.right = curr.right;
+            curr.right = newNode;
+        }
+
+        // insert into column
+        Node colHead = colHeads.get(col);
+        if (colHead == null || colHead.row > row) {
+            newNode.down = colHead;
+            colHeads.put(col, newNode);
+        } else {
+            Node curr = colHead;
+            while (curr.down != null && curr.down.row < row) {
+                curr = curr.down;
+            }
+            newNode.down = curr.down;
+            curr.down = newNode;
+        }
+    }
+
+    // Get value
+    public int get(int row, int col) {
+        Node curr = rowHeads.get(row);
+        while (curr != null && curr.col <= col) {
+            if (curr.col == col) return curr.value;
+            curr = curr.right;
+        }
+        return 0;
+    }
+
+    // Display full matrix (up to maxRow, maxCol)
+    public void display() {
+        for (int i = 0; i <= maxRow; i++) {
+            for (int j = 0; j <= maxCol; j++) {
+                System.out.print(get(i, j) + " ");
+            }
+            System.out.println();
+        }
+    }
+}
+
+Prompt: No arrays, No Maps, dynamic doubly linked list
+class SparseMatrix {
+    // General Node
+    private static class Node {
+        int row, col, value;
+        Node right, down;
+
+        Node(int row, int col, int value) {
+            this.row = row;
+            this.col = col;
+            this.value = value;
+        }
+    }
+
+    private Node head; // master head node
+
+    public SparseMatrix() {
+        head = new Node(-1, -1, 0); // dummy root
+    }
+
+    // Find or create row header
+    private Node getRowHeader(int row) {
+        Node prev = head;
+        Node curr = head.down;
+
+        while (curr != null && curr.row < row) {
+            prev = curr;
+            curr = curr.down;
+        }
+
+        if (curr != null && curr.row == row) {
+            return curr;
+        }
+
+        // Create new row header
+        Node newRow = new Node(row, -1, 0);
+        newRow.down = curr;
+        prev.down = newRow;
+        return newRow;
+    }
+
+    // Find or create column header
+    private Node getColHeader(int col) {
+        Node prev = head;
+        Node curr = head.right;
+
+        while (curr != null && curr.col < col) {
+            prev = curr;
+            curr = curr.right;
+        }
+
+        if (curr != null && curr.col == col) {
+            return curr;
+        }
+
+        // Create new column header
+        Node newCol = new Node(-1, col, 0);
+        newCol.right = curr;
+        prev.right = newCol;
+        return newCol;
+    }
+
+    // Insert non-zero value
+    public void insert(int row, int col, int value) {
+        if (value == 0) return;
+
+        Node rowHead = getRowHeader(row);
+        Node colHead = getColHeader(col);
+
+        // Insert into row list
+        Node rPrev = rowHead;
+        Node rCurr = rowHead.right;
+        while (rCurr != null && rCurr.col < col) {
+            rPrev = rCurr;
+            rCurr = rCurr.right;
+        }
+
+        if (rCurr != null && rCurr.col == col) {
+            rCurr.value = value; // update existing
+        } else {
+            Node newNode = new Node(row, col, value);
+            newNode.right = rCurr;
+            rPrev.right = newNode;
+
+            // Insert into column list
+            Node cPrev = colHead;
+            Node cCurr = colHead.down;
+            while (cCurr != null && cCurr.row < row) {
+                cPrev = cCurr;
+                cCurr = cCurr.down;
+            }
+            newNode.down = cCurr;
+            cPrev.down = newNode;
+        }
+    }
+
+    // Get value
+    public int get(int row, int col) {
+        Node rowHead = getRowHeader(row);
+        Node curr = rowHead.right;
+        while (curr != null && curr.col <= col) {
+            if (curr.col == col) return curr.value;
+            curr = curr.right;
+        }
+        return 0;
+    }
+
+    // Display matrix (up to given size)
+    public void display(int maxRows, int maxCols) {
+        for (int i = 0; i < maxRows; i++) {
+            for (int j = 0; j < maxCols; j++) {
+                System.out.print(get(i, j) + " ");
+            }
+            System.out.println();
+        }
+    }
+}
+
+Prompt: 
+You said:
+    public boolean removeNode(int row, int col) {
+        // Step 1: Find the row header
+        Node rowHead = head.down;
+        while (rowHead != null && rowHead.row < row) {
+            rowHead = rowHead.down;
+        }
+        if (rowHead == null || rowHead.row != row) {
+            return false; // row does not exist
+        }
+        // Step 2: Traverse row to find target node
+        Node rPrev = rowHead;
+        Node rCurr = rowHead.right;
+        while (rCurr != null && rCurr.col < col) {
+            rPrev = rCurr;
+            rCurr = rCurr.right;
+        }
+        if (rCurr == null || rCurr.col != col) {
+            return false; // node does not exist
+        }
+        // Step 3: Unlink from row (horizontal list)
+        rPrev.right = rCurr.right;
+        // Step 4: Unlink from column (vertical list)
+        Node colHead = head.right;
+        while (colHead != null && colHead.col < col) {
+            colHead = colHead.right;
+        }
+        if (colHead != null && colHead.col == col) {
+            Node cPrev = colHead;
+            Node cCurr = colHead.down;
+            while (cCurr != null && cCurr.row < row) {
+                cPrev = cCurr;
+                cCurr = cCurr.down;
+            }
+            if (cCurr != null && cCurr.row == row) {
+                cPrev.down = cCurr.down; // unlink vertically
+            }
+        }
+
+        return true;
+    }
+
+Give me a test method for this code that covers all branches
+
+Output:
+/**
+ * Tests removeNode() for all branches.
+ */
+public void testRemoveNode() {
+    SparseMatrix matrix = new SparseMatrix();
+
+    // --- Case 1: Row does not exist ---
+    assertFalse(matrix.removeNode(5, 5));
+
+    // Manually build matrix with one row header and two nodes in it
+    Node rowHead = new Node(1, -1, 0); // row header
+    Node colHead = new Node(-1, 1, 0); // column header
+    matrix.head.down = rowHead;
+    matrix.head.right = colHead;
+
+    // Nodes at (1,1) and (1,3)
+    Node n11 = new Node(1, 1, 10);
+    Node n13 = new Node(1, 3, 20);
+    rowHead.right = n11;
+    n11.right = n13;
+
+    // Also add vertical links for column 1 and 3
+    colHead.down = n11;
+
+    // --- Case 2: Row exists but node does not exist in row ---
+    assertFalse(matrix.removeNode(1, 2)); // no column 2 node
+
+    // --- Case 3: Column header does not exist ---
+    // Remove a node at column 3, but first remove column head link to simulate missing column header
+    matrix.head.right = null; 
+    assertTrue(matrix.removeNode(1, 3)); // should unlink horizontally only
+
+    // --- Case 4: Column header exists but node not found vertically ---
+    // Re-add column header, but without the node linked in down chain
+    matrix.head.right = colHead;
+    n13 = new Node(1, 3, 20);
+    n11.right = n13;
+    colHead.down = n11; // only column 1 node is linked vertically
+    assertTrue(matrix.removeNode(1, 3)); // should unlink horizontally, skip vertical unlink
+
+    // --- Case 5: Full success (unlink both row and column) ---
+    // Re-add node and properly link it vertically
+    n13 = new Node(1, 3, 20);
+    n11.right = n13;
+    colHead.right = new Node(-1, 3, 0); // column 3 header
+    colHead.right.down = n13;
+    assertTrue(matrix.removeNode(1, 3));
+
+    // Verify n11.right is null after removal
+    assertNull(n11.right);
+    // Verify column 3 header no longer points to node
+    assertNull(colHead.right.down);
+}
+
+Prompt:
+You said:
+// -------------------------------------------------------------------------
+/**
+ * Implementation for the MovieRater. This is a thin shell over
+ * the sparse matrix class that does the work.
+ *
+ * @author CS3114/5040 Staff
+ * @version Summer 2025
+ *
+ */
+public class MovieRaterDB implements MovieRater {
+
+    private SparseMatrix movieRater;
+
+    // ----------------------------------------------------------
+    /**
+     * Create a new MovieRaterDB object.
+     */
+    MovieRaterDB() {
+        movieRater = new SparseMatrix();
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * (Re)initialize the database
+     * 
+     * @return true on clear
+     */
+    public boolean clear() {
+        movieRater = new SparseMatrix();
+        return true;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Add a score to the database. If there already is a score for this
+     * reviewer and movie pair, then update it.
+     *
+     * @param reviewer
+     *            The reviewer giving the rating
+     *            (must be a positive integer)
+     * @param movie
+     *            The movie being rated
+     *            (must be a positive integer)
+     * @param score
+     *            The rating score (1-10)
+     * @return True if the review was successfully added.
+     *         False otherwise (for bad input values)
+     */
+    public boolean addReview(int reviewer, int movie, int score) {
+        return movieRater.insert(reviewer, movie, score);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Delete the specified reviewer. This will delete all associated ratings.
+     * 
+     * @param reviewer
+     *            The reviewer to delete
+     *
+     * @return True if the reviewer was successfully deleted.
+     *         False if no such reviewer in the database.
+     */
+    public boolean deleteReviewer(int reviewer) {
+        return movieRater.removeRow(reviewer);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Delete the specified movie. This will delete all associated ratings.
+     * 
+     * @param movie
+     *            The movie to delete
+     *
+     * @return True if the movie was successfully deleted.
+     *         False if no such movie in the database.
+     */
+    public boolean deleteMovie(int movie) {
+        return movieRater.removeCol(movie);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Delete the specified score.
+     * 
+     * @param reviewer
+     *            The reviewer of the score to delete
+     * @param movie
+     *            The movie of the score to delete
+     *
+     * @return True if the score was successfully deleted.
+     *         False if no such score in the database.
+     */
+    public boolean deleteScore(int reviewer, int movie) {
+        return movieRater.removeNode(reviewer, movie);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Dump out all the ratings. Each reviewer's rating should be in a
+     * separate line (in ascending order by reviewer index), with
+     * movie/score pairs listed in ascending order of movie index.
+     * 
+     * @return String representing the listing, empty string if there are none
+     */
+    public String printRatings() {
+        return movieRater.printAllNodes();
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * List all ratings for a given reviewer, with scores listed in
+     * ascending order of movie index.
+     * 
+     * @param reviewer
+     *            The reviewer to list ratings for
+     * @return String representing the listing, null if no such reviewer
+     */
+    public String listReviewer(int reviewer) {
+        return movieRater.getRowValues(reviewer);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * List all ratings for a given movie, with scores listed in
+     * ascending order of reviewer index.
+     * 
+     * @param movie
+     *            The movie to list ratings for
+     * @return String representing the listing, null if no such movie
+     */
+    public String listMovie(int movie) {
+        return movieRater.getColValues(movie);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Return the index for the movie most similar to the specified one.
+     * 
+     * @param movie
+     *            the movie to find match for.
+     * @return The best matching index.
+     *         Return -1 if this movie does not exist or if there is no
+     *         suitable match
+     */
+    public int similarMovie(int movie) {
+        return movieRater.getMostSimilarCol(movie);
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Return the index for the reviewer most similar to the specified one.
+     * 
+     * @param reviewer
+     *            the reviewer to find match for.
+     * @return The best matching index.
+     *         Return -1 if this reviewer does not exist or if there is no
+     *         suitable match
+     */
+    public int similarReviewer(int reviewer) {
+        return movieRater.getMostSimilarRow(reviewer);
+    }
+}
+
+import java.io.IOException;
+import student.TestCase;
+
+/**
+ * @author CS3114/5040 Staff
+ * @version Summer 2025
+ */
+public class MovieRaterTest extends TestCase {
+
+    private MovieRaterDB it;
+
+    /**
+     * Sets up the tests that follow. In general, used for initialization
+     */
+    public void setUp() {
+        it = new MovieRaterDB();
+    }
+
+
+    /**
+     * Test clearing on initial
+     * 
+     * @throws IOException
+     */
+    public void testClearInit() throws IOException {
+        assertFalse(it.addReview(1, 1, 0));
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.addReview(1, 1, 7));
+        assertFalse(it.addReview(-1, 1, 2));
+        assertFalse(it.addReview(1, -1, 2));
+        assertFalse(it.addReview(1, 1, -2));
+        assertFalse(it.addReview(1, 1, 11));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests addReview method
+     * 
+     * @throws IOException
+     */
+    public void testAddReview() throws IOException {
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.addReview(2, 2, 3));
+        assertTrue(it.addReview(3, 3, 4));
+        assertTrue(it.clear());
+    }
+
+
+    /**
+     * Test empty print movie or reviewer
+     * 
+     * @throws IOException
+     */
+    public void testRefMissing() throws IOException {
+        assertNull(it.listMovie(2));
+        assertNull(it.listReviewer(3));
+        assertFalse(it.deleteScore(5, 1));
+        assertFalse(it.deleteReviewer(2));
+        assertFalse(it.deleteMovie(2));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests when reviewer is successfully deleted
+     * 
+     * @throws IOException
+     */
+    public void testDeleteReviewer() throws IOException {
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 5, 5));
+        assertTrue(it.deleteReviewer(2));
+        assertTrue(it.deleteReviewer(3));
+        assertTrue(it.addReview(1, 1, 1));
+        assertFalse(it.deleteReviewer(2));
+        assertTrue(it.clear());
+
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests when movie is successfully deleted
+     * 
+     * @throws IOException
+     */
+    public void testDeleteMovie() throws IOException {
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 5, 5));
+        assertTrue(it.deleteMovie(3));
+        assertTrue(it.deleteMovie(5));
+        assertTrue(it.addReview(1, 1, 1));
+        assertFalse(it.deleteMovie(2));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test when score is successfully deleted and also non-existent
+     * 
+     * @throws IOException
+     */
+    public void testDeleteScore() throws IOException {
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 5, 5));
+        assertTrue(it.deleteScore(2, 3));
+        assertTrue(it.deleteScore(3, 5));
+        assertFalse(it.deleteScore(2, 3));
+        assertTrue(it.clear());
+        assertFalse(it.deleteScore(2, 3));
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.addReview(1, 2, 3));
+        assertTrue(it.addReview(1, 3, 4));
+        assertTrue(it.addReview(2, 1, 2));
+        assertTrue(it.addReview(2, 2, 3));
+        assertTrue(it.addReview(2, 3, 4));
+        assertTrue(it.addReview(3, 1, 2));
+        assertTrue(it.addReview(3, 2, 3));
+        assertTrue(it.addReview(3, 3, 4));
+        assertTrue(it.addReview(5, 1, 2));
+        assertTrue(it.addReview(5, 2, 3));
+        assertTrue(it.addReview(5, 3, 4));
+        assertTrue(it.addReview(1, 5, 2));
+        assertTrue(it.addReview(2, 5, 3));
+        assertTrue(it.addReview(3, 5, 4));
+        assertTrue(it.deleteScore(3, 3));
+        assertTrue(it.addReview(3, 3, 4));
+        assertTrue(it.deleteScore(5, 2));
+        assertFalse(it.deleteScore(4, 2));
+        assertFalse(it.deleteScore(2, 4));
+        assertTrue(it.deleteScore(2, 3));
+        assertTrue(it.clear());
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.deleteScore(1, 1));
+        assertTrue(it.clear());
+        // assertTrue(it.addReview(0, 2, 3));
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.addReview(1, 2, 3));
+        assertTrue(it.addReview(1, 3, 4));
+        assertTrue(it.addReview(2, 1, 2));
+        assertTrue(it.addReview(2, 2, 3));
+        assertTrue(it.addReview(2, 3, 4));
+        assertTrue(it.addReview(3, 1, 2));
+        // assertTrue(it.addReview(3, 2, 3));
+        assertTrue(it.addReview(3, 3, 4));
+        assertTrue(it.deleteScore(2, 2));
+        assertTrue(it.deleteScore(1, 2));
+        assertTrue(it.deleteScore(1, 3));
+        assertTrue(it.deleteScore(1, 1));
+        assertTrue(it.clear());
+        assertTrue(it.addReview(1, 1, 2));
+        assertTrue(it.addReview(1, 2, 3));
+        assertTrue(it.addReview(1, 3, 4));
+        assertTrue(it.addReview(2, 1, 2));
+        assertTrue(it.addReview(2, 2, 3));
+        assertTrue(it.addReview(2, 3, 4));
+        assertTrue(it.addReview(3, 1, 2));
+        assertTrue(it.addReview(3, 2, 3));
+        assertTrue(it.addReview(3, 3, 4));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleting col header for deleteScore
+     * 
+     * @throws IOException
+     */
+    public void testDeleteScoreColumnHeaderMissing() throws IOException {
+        assertTrue(it.addReview(1, 3, 5));
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.deleteMovie(3));
+        assertTrue(it.addReview(1, 3, 9));
+        assertTrue(it.deleteScore(1, 3));
+        assertTrue(it.clear());
+    }
+
+
+    /**
+     * Test insert two items and print
+     * 
+     * @throws IOException
+     */
+    public void testRefinsertTwo() throws IOException {
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(2, 5, 5));
+        assertFuzzyEquals("2: (3, 7) (5, 5)", it.printRatings());
+        assertFuzzyEquals(it.listMovie(3), "3: 7");
+        assertFuzzyEquals(it.listReviewer(2), "2: 7 5");
+        assertNull(it.listReviewer(4));
+        assertNull(it.listMovie(4));
+        assertTrue(it.clear());
+    }
+
+
+    /**
+     * Test bad review values
+     * 
+     * @throws IOException
+     */
+    public void testRefBadRatings() throws IOException {
+        assertFalse(it.addReview(2, 3, -1));
+        assertFalse(it.addReview(-1, -1, -1));
+        assertFalse(it.addReview(2, 4, 0));
+        assertFalse(it.addReview(2, 5, 20));
+        assertFuzzyEquals(it.printRatings(), "");
+        assertTrue(it.clear());
+    }
+
+
+    /**
+     * Test insert 5 items and print
+     * 
+     * @throws IOException
+     */
+    public void testRefinsertFive() throws IOException {
+        assertTrue(it.addReview(7, 3, 10));
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 5, 8));
+        assertTrue(it.addReview(5, 7, 9));
+        assertTrue(it.addReview(7, 7, 1));
+        assertFuzzyEquals(multiline("2: (3, 7)", "3: (5, 8)", "5: (7, 9)",
+            "7: (3, 10) (7, 1)"), it.printRatings());
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarity score method for reviewers
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewer() throws IOException {
+        assertTrue(it.addReview(1, 1, 5));
+        assertTrue(it.addReview(1, 3, 8));
+        assertTrue(it.addReview(2, 1, 6));
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 2, 7));
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(4, 1, 2));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(2, it.similarReviewer(1));
+        assertTrue(it.clear());
+        assertEquals(-1, it.similarReviewer(1));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarity score method for reviewers for last row
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerLastRow() throws IOException {
+        assertTrue(it.addReview(1, 1, 5));
+        assertTrue(it.addReview(1, 3, 8));
+        assertTrue(it.addReview(2, 1, 6));
+        assertTrue(it.addReview(2, 3, 7));
+        assertTrue(it.addReview(3, 2, 7));
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(4, 1, 2));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(1, it.similarReviewer(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarReviewer when there are multiple shared movies
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerMultipleSharedMovies() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(2, it.similarReviewer(1));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarReviewer when there is one shared movie
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerOneSharedMovies() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(1, it.similarReviewer(4));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similar reviewer for the middle row
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerMiddleRow() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(1, it.similarReviewer(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarReviewer when trying to access non-existent row
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerNegative() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(-1, it.similarReviewer(5));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarReviewer when there is no middle row
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerNoMiddle() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(-1, it.similarReviewer(3));
+        assertTrue(it.clear());
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests similarReviewer when no reviewer shares movies
+     * 
+     * @throws IOException
+     */
+    public void testSimilarReviewerNoSharedMovies() throws IOException {
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(4, 2, 1));
+        assertEquals(-1, it.similarReviewer(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test similarMovie
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovie() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+        assertTrue(it.addReview(1, 3, 3));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(4, it.similarMovie(1));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * testSimilarMovie last column
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieLastCol() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+        assertTrue(it.addReview(1, 3, 3));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(1, it.similarMovie(4));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test similarMovie middle column
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieMiddleCol() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+        assertTrue(it.addReview(1, 3, 3));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(4, it.similarMovie(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test similarMovie when middle column is missing
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieMissingCol() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(-1, it.similarMovie(3));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Test similarMovie when scores are same(lowest index must be returned)
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieSameScores() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 1));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+        assertTrue(it.addReview(1, 3, 3));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(1, it.similarMovie(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test similarMovie for non-existent end column
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieVeryLastCol() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+        assertTrue(it.addReview(2, 2, 1));
+        assertTrue(it.addReview(3, 2, 1));
+        assertTrue(it.addReview(4, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+        assertTrue(it.addReview(1, 3, 3));
+
+        assertTrue(it.addReview(1, 4, 1));
+        assertEquals(-1, it.similarMovie(5));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * test similarMovie when movies shares no reviewers
+     * 
+     * @throws IOException
+     */
+    public void testSimilarMovieNoSharedReviewers() throws IOException {
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(3, 1, 1));
+        assertTrue(it.addReview(4, 1, 1));
+
+        assertTrue(it.addReview(1, 2, 1));
+
+        assertTrue(it.addReview(3, 3, 3));
+        assertTrue(it.addReview(2, 3, 5));
+
+        assertEquals(-1, it.similarMovie(2));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteMovie for middle column
+     * 
+     * @throws IOException
+     */
+    public void testDeleteMiddleColumn() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteMovie(3));
+        assertNull(it.listMovie(3));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteMovie for first column
+     * 
+     * @throws IOException
+     */
+    public void testDeleteFirstColumn() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteMovie(1));
+        assertNull(it.listMovie(1));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteMovie for deleting all columns
+     * 
+     * @throws IOException
+     */
+    public void testDeleteAllCol() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteMovie(1));
+        assertTrue(it.deleteMovie(2));
+        assertTrue(it.deleteMovie(3));
+        assertTrue(it.deleteMovie(4));
+        assertNull(it.listMovie(1));
+        assertNull(it.listMovie(2));
+        assertNull(it.listMovie(3));
+        assertNull(it.listMovie(4));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteReviewer for middle row
+     * 
+     * @throws IOException
+     */
+    public void testDeleteMiddleRow() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteReviewer(3));
+        assertNull(it.listReviewer(3));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteReviewer for firest row
+     * 
+     * @throws IOException
+     */
+    public void testDeleteFirstRow() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteReviewer(1));
+        assertNull(it.listReviewer(1));
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * tests deleteReviewer when all rows are deleted
+     * 
+     * @throws IOException
+     */
+    public void testDeleteAllRows() throws IOException {
+        assertTrue(it.addReview(1, 1, 1));
+        assertTrue(it.addReview(1, 2, 2));
+        assertTrue(it.addReview(1, 3, 3));
+        assertTrue(it.addReview(1, 4, 4));
+        assertTrue(it.addReview(2, 1, 1));
+        assertTrue(it.addReview(2, 2, 2));
+        assertTrue(it.addReview(2, 3, 3));
+        assertTrue(it.addReview(2, 4, 3));
+        assertTrue(it.addReview(3, 2, 6));
+        assertTrue(it.addReview(3, 4, 5));
+        assertTrue(it.addReview(3, 1, 5));
+        assertTrue(it.addReview(4, 2, 1));
+        assertTrue(it.deleteReviewer(1));
+        assertTrue(it.deleteReviewer(2));
+        assertTrue(it.deleteReviewer(3));
+        assertTrue(it.deleteReviewer(4));
+        assertNull(it.listReviewer(1));
+        assertNull(it.listReviewer(2));
+        assertNull(it.listReviewer(3));
+        assertNull(it.listReviewer(4));
+    }
+}
+
+// -------------------------------------------------------------------------
+/**
+ * Implements the sparse matrix that holds values and points to the nodes
+ * right and down of the said value
+ * 
+ * @author Pranav Harish
+ * @version Sep 10, 2025
+ */
+public class SparseMatrix {
+
+    private static class Node {
+        int row;
+        int col;
+        int value;
+        Node right;
+        Node down;
+
+        Node(int row, int col, int value) {
+            this.row = row;
+            this.col = col;
+            this.value = value;
+        }
+    }
+
+    private Node head;
+
+    // ----------------------------------------------------------
+    /**
+     * Create a new SparseMatrix object.
+     */
+    public SparseMatrix() {
+        head = new Node(-1, -1, 0);
+    }
+
+
+    private Node getRowHeader(int row) {
+        Node prev = head;
+        Node curr = head.down;
+
+        while (curr != null && curr.row < row) {
+            prev = curr;
+            curr = curr.down;
+        }
+
+        if (curr != null && curr.row == row) {
+            return curr;
+        }
+
+        Node newRow = new Node(row, -1, 0);
+        newRow.down = curr;
+        prev.down = newRow;
+        return newRow;
+    }
+
+
+    private Node getColHeader(int col) {
+        Node prev = head;
+        Node curr = head.right;
+
+        while (curr != null && curr.col < col) {
+            prev = curr;
+            curr = curr.right;
+        }
+
+        if (curr != null && curr.col == col) {
+            return curr;
+        }
+
+        Node newCol = new Node(-1, col, 0);
+        newCol.right = curr;
+        prev.right = newCol;
+        return newCol;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Inserts value at the specified row and column also links current node
+     * to previous node
+     * 
+     * @param row
+     *            rows of the matrix
+     * @param col
+     *            column of the matrix
+     * @param value
+     *            value of the node pointed to by the row and column
+     * @return false if any of the validations fail, true otherwise
+     */
+    public boolean insert(int row, int col, int value) {
+        if (row <= 0 || col <= 0 || value < 1 || value > 10) {
+            return false;
+        }
+
+        Node rowHead = getRowHeader(row);
+        Node colHead = getColHeader(col);
+
+        Node rPrev = rowHead;
+        Node rCurr = rowHead.right;
+        while (rCurr != null && rCurr.col < col) {
+            rPrev = rCurr;
+            rCurr = rCurr.right;
+        }
+
+        if (rCurr != null && rCurr.col == col) {
+            rCurr.value = value;
+        }
+        else {
+            Node newNode = new Node(row, col, value);
+            newNode.right = rCurr;
+            rPrev.right = newNode;
+
+            Node cPrev = colHead;
+            Node cCurr = colHead.down;
+            while (cCurr != null && cCurr.row < row) {
+                cPrev = cCurr;
+                cCurr = cCurr.down;
+            }
+            newNode.down = cCurr;
+            cPrev.down = newNode;
+        }
+        return true;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Prints all non-zero values in the Sparse Matrix in the specified
+     * format
+     * 
+     * @return finalString
+     */
+    public String printAllNodes() {
+        StringBuilder sb = new StringBuilder("");
+        Node rowHead = head.down;
+        while (rowHead != null) {
+            Node curr = rowHead.right;
+            if (curr != null) {
+                sb.append(curr.row + ": ");
+            }
+            while (curr != null) {
+                sb.append("(" + curr.col + ", " + curr.value + ") ");
+                curr = curr.right;
+            }
+            rowHead = rowHead.down;
+            sb.append("\n");
+        }
+        String finalString = sb.toString();
+        return finalString;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Returns a string of numbers least to greatest given a specified row
+     * 
+     * @param row
+     *            row that the values are being returned
+     * @return string of values else null when row not found
+     */
+    public String getRowValues(int row) {
+        Node curr = head.down;
+        StringBuilder sb = new StringBuilder("");
+
+        while (curr != null && curr.row < row) {
+            curr = curr.down;
+        }
+
+        if (curr != null && curr.row == row) {
+            sb.append(curr.row + ": ");
+            while (curr.right != null) {
+                curr = curr.right;
+                sb.append(curr.value + " ");
+            }
+            return sb.toString();
+        }
+        return null;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * Returns a string of numbers least to greatest given a specified
+     * column
+     * 
+     * @param col
+     *            column that the values are being returned
+     * @return string of values else null when column not found
+     */
+    public String getColValues(int col) {
+        Node curr = head.right;
+        StringBuilder sb = new StringBuilder("");
+
+        while (curr != null && curr.col < col) {
+            curr = curr.right;
+        }
+
+        if (curr != null && curr.col == col) {
+            sb.append(curr.col + ": ");
+            while (curr.down != null) {
+                curr = curr.down;
+                sb.append(curr.value + " ");
+            }
+            return sb.toString();
+        }
+        return null;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * removes and entire row from the matrix that is specified
+     * 
+     * @param row
+     *            row that is being removed
+     * @return true when row is deleted false if row is non-existent
+     */
+    public boolean removeRow(int row) {
+        Node curr = head.down;
+        Node prev = head;
+
+        // Find row header
+        while (curr != null && curr.row < row) {
+            prev = curr;
+            curr = curr.down;
+        }
+
+        if (curr == null || curr.row != row) {
+            return false; // row does not exist
+        }
+
+        // Step 1: For each node in this row, unlink from its column
+        Node rNode = curr.right;
+        while (rNode != null) {
+            Node colHead = head.right;
+            while (colHead != null && colHead.col < rNode.col) {
+                colHead = colHead.right;
+            }
+            if (colHead != null && colHead.col == rNode.col) {
+                Node cPrev = colHead;
+                Node cCurr = colHead.down;
+                while (cCurr != null && cCurr.row < row) {
+                    cPrev = cCurr;
+                    cCurr = cCurr.down;
+                }
+                if (cCurr != null && cCurr.row == row) {
+                    cPrev.down = cCurr.down; // unlink vertically
+                }
+            }
+            rNode = rNode.right;
+        }
+
+        // Step 2: Unlink the row header itself
+        prev.down = curr.down;
+        return true;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * removes and entire column from the matrix that is specified
+     * 
+     * @param col
+     *            col that is being removed
+     * @return true when column is deleted false when it is non-existent
+     */
+    public boolean removeCol(int col) {
+        Node curr = head.right;
+        Node prev = head;
+
+        // Find the column header
+        while (curr != null && curr.col < col) {
+            prev = curr;
+            curr = curr.right;
+        }
+
+        if (curr == null || curr.col != col) {
+            return false; // column does not exist
+        }
+
+        // Step 1: Unlink all nodes in this column from their respective rows
+        Node cNode = curr.down;
+        while (cNode != null) {
+            Node rowHead = head.down;
+            while (rowHead != null && rowHead.row < cNode.row) {
+                rowHead = rowHead.down;
+            }
+            if (rowHead != null && rowHead.row == cNode.row) {
+                Node rPrev = rowHead;
+                Node rCurr = rowHead.right;
+                while (rCurr != null && rCurr.col < col) {
+                    rPrev = rCurr;
+                    rCurr = rCurr.right;
+                }
+                if (rCurr != null && rCurr.col == col) {
+                    rPrev.right = rCurr.right; // unlink horizontally
+                }
+            }
+            cNode = cNode.down;
+        }
+
+        // Step 2: Unlink the column header itself
+        prev.right = curr.right;
+        return true;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * removes a node given a row and column
+     * 
+     * @param row
+     *            row of the node that needs to be deleted
+     * @param col
+     *            column of the node that needs to be deleted
+     * @return true when node is successfully deleted false when row does not
+     *         exist
+     */
+    public boolean removeNode(int row, int col) {
+
+        Node rowHead = head.down;
+        while (rowHead != null && rowHead.row < row) {
+            rowHead = rowHead.down;
+        }
+        if (rowHead == null || rowHead.row != row) {
+            return false;
+        }
+
+        Node rPrev = rowHead;
+        Node rCurr = rowHead.right;
+        while (rCurr != null && rCurr.col < col) {
+            rPrev = rCurr;
+            rCurr = rCurr.right;
+        }
+        if (rCurr == null || rCurr.col != col) {
+            return false;
+        }
+
+        rPrev.right = rCurr.right;
+
+        Node colHead = head.right;
+        while (colHead != null && colHead.col < col) {
+            colHead = colHead.right;
+        }
+        if (colHead != null && colHead.col == col) {
+            Node cPrev = colHead;
+            Node cCurr = colHead.down;
+            while (cCurr != null && cCurr.row < row) {
+                cPrev = cCurr;
+                cCurr = cCurr.down;
+            }
+            if (cCurr != null && cCurr.row == row) {
+                cPrev.down = cCurr.down;
+            }
+        }
+
+        return true;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * finds most similar rows
+     * 
+     * @param row
+     *            row that is being used to find similarity score
+     * @return similarity score
+     */
+    public int getMostSimilarRow(int row) {
+        Node targetRow = head.down;
+        while (targetRow != null && targetRow.row < row) {
+            targetRow = targetRow.down;
+        }
+        if (targetRow == null || targetRow.row != row) {
+            return -1;
+        }
+        int mostSimilarRow = -1;
+        double minSimilarityScore = Double.MAX_VALUE;
+
+        Node otherRow = head.down;
+        while (otherRow != null) {
+            if (otherRow.row != row) {
+                Node nodeX = targetRow.right;
+                Node nodeY = otherRow.right;
+                double sumDiff = 0;
+                int sharedCol = 0;
+
+                while (nodeX != null && nodeY != null) {
+                    if (nodeX.col == nodeY.col) {
+                        sumDiff += Math.abs(nodeX.value - nodeY.value);
+                        sharedCol++;
+                        nodeX = nodeX.right;
+                        nodeY = nodeY.right;
+                    }
+                    else if (nodeX.col < nodeY.col) {
+                        nodeX = nodeX.right;
+                    }
+                    else {
+                        nodeY = nodeY.right;
+                    }
+                }
+
+                if (sharedCol > 0) {
+                    double similarityScore = sumDiff / sharedCol;
+                    if (similarityScore < minSimilarityScore) {
+                        minSimilarityScore = similarityScore;
+                        mostSimilarRow = otherRow.row;
+                    }
+                }
+            }
+            otherRow = otherRow.down;
+        }
+        return mostSimilarRow;
+    }
+
+
+    // ----------------------------------------------------------
+    /**
+     * finds most similar columns
+     * 
+     * @param col
+     *            column that is being used to find similarity score
+     * @return similarity score
+     */
+    public int getMostSimilarCol(int col) {
+        Node targetCol = head.right; // point to starting column
+        // traversing through matrix horizontally until target node is found
+
+        while (targetCol != null && targetCol.col < col) {
+            targetCol = targetCol.right;
+        }
+        // if column is not found return -1
+        if (targetCol == null || targetCol.col != col) {
+            return -1;
+        }
+        int mostSimilarCol = -1;
+        double minSimilarityScore = Double.MAX_VALUE;
+
+        Node otherCol = head.right;
+        // finding other rows that share the column with target node
+        while (otherCol != null) {
+            if (otherCol.col != col) {
+                Node nodeX = targetCol.down;
+                Node nodeY = otherCol.down;
+                double sumDiff = 0;
+                int sharedRow = 0;
+                // traverses rows and finds sum of absolute
+                // differences between the values until end of matrix in reached
+                while (nodeX != null && nodeY != null) {
+                    // if both columns have non-zero values for the same row,
+                    // choose them for similarity score calculation
+                    if (nodeX.row == nodeY.row) {
+                        sumDiff += Math.abs(nodeX.value - nodeY.value);
+                        sharedRow++;
+                        nodeX = nodeX.down;
+                        nodeY = nodeY.down;
+                    }
+                    else if (nodeX.row < nodeY.row) {
+                        nodeX = nodeX.down;
+                    }
+                    else {
+                        nodeY = nodeY.down;
+                    }
+                }
+                // checks if a column is not shared by any row
+                if (sharedRow > 0) {
+                    double similarityScore = sumDiff / sharedRow;
+                    if (similarityScore < minSimilarityScore) {
+                        minSimilarityScore = similarityScore;
+                        mostSimilarCol = otherCol.col;
+                    }
+                }
+            }
+            otherCol = otherCol.right;
+        }
+        return mostSimilarCol;
+    }
+}
+Add a foew more test method to get more mutation coverage, dont change anything thats been given
+
+Output:
+/**
+ * Tests removeRow and removeCol for first row/col and when matrix is empty
+ */
+public void testRemoveRowAndColEdgeCases() {
+    // Case 1: removing from an empty matrix (head.down == null, head.right == null)
+    assertFalse(it.deleteReviewer(1));  // should return false, no rows exist
+    assertFalse(it.deleteMovie(1));     // should return false, no cols exist
+
+    // Case 2: removing the very first row and column that exist
+    assertTrue(it.addReview(1, 1, 5));  // only one node in matrix
+    assertTrue(it.deleteReviewer(1));   // removing first row (head.down should now be null)
+    assertNull(it.listReviewer(1));     // confirm it was removed
+
+    assertTrue(it.addReview(1, 1, 5));
+    assertTrue(it.deleteMovie(1));      // removing first column (head.right should now be null)
+    assertNull(it.listMovie(1));        // confirm it was removed
+}
+
+public void testRemoveRowMutationCoverage() {
+    // Case 1: Empty matrix -> curr == null triggers return false
+    assertFalse(testMatrix.removeRow(1));
+
+    // Case 2: Row does not match -> curr.row != row triggers return false
+    testMatrix.insertNode(2, 2, 10); // add row 2, col 2
+    assertFalse(testMatrix.removeRow(1)); // row 1 doesn't exist, curr.row != row
+
+    // Case 3: Row matches -> proceed to unlink
+    testMatrix.insertNode(2, 3, 20); // add extra node in row 2, col 3
+    assertTrue(testMatrix.removeRow(2)); // removes row 2 fully
+
+    // Case 4: Multiple rows -> loop through while(curr.row < row)
+    testMatrix.insertNode(1, 1, 5);
+    testMatrix.insertNode(3, 3, 5);
+    assertTrue(testMatrix.removeRow(3)); // loop will run for row 1, then match row 3
+
+    // Case 5: colHead loop where colHead.col < rNode.col is true
+    testMatrix.insertNode(4, 2, 10); // colHead.col < rNode.col should advance
+    testMatrix.insertNode(4, 4, 20); // another col to check colHead skipping
+    assertTrue(testMatrix.removeRow(4)); // forces inner loops to run fully
+
+    // Case 6: cCurr row mismatch (cCurr.row != row)
+    testMatrix.insertNode(5, 5, 10);
+    testMatrix.insertNode(6, 5, 10); // two rows share same column
+    assertTrue(testMatrix.removeRow(6)); // leaves cCurr.row != row in first pass
+}
